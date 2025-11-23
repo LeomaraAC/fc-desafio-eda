@@ -1,0 +1,16 @@
+POST http://localhost:8080/transactions HTTP/1.1
+Content-Type: application/json
+
+{
+    "account_id_from": "0e93dd79-fb05-4582-8c91-e70cb7c56516",
+    "account_id_to": "9c8bcb14-fdec-48ea-9b37-490aaf3a8b45",
+    "amount": 0.10
+}
+
+
+###
+GET http://localhost:3003/balance/0e93dd79-fb05-4582-8c91-e70cb7c56516 HTTP/1.1
+
+
+###
+GET http://localhost:3003/balance/9c8bcb14-fdec-48ea-9b37-490aaf3a8b45 HTTP/1.1

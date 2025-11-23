@@ -1,0 +1,123 @@
+services:
+  wallet-core: 
+    build:
+      context: ./walletCore
+    platform: linux/amd64
+    container_name: wallet-core
+    volumes:
+      - ./walletCore:/app
+    ports:
+      - 8080:8080
+    working_dir: /app/cmd/walletcore
+    entrypoint: ["go", "run", "main.go"]
+  balance:
+    build:
+      context: ./balanceService
+    container_name: balance-service
+    platform: linux/amd64
+    restart: unless-stopped
+    volumes:
+      - ./balanceService:/app
+    ports:
+      - 3003:5000
+    environment:
+      - FLASK_APP=app.py
+      - FLASK_RUN_HOST=0.0.0.0
+      - FLASK_RUN_PORT=5000
+      - FLASK_DEBUG=True
+      - LC_ALL=C.UTF-8
+      - LANG=C.UTF-8
+      - PYTHONUNBUFFERED=1
+    working_dir: /app
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    entrypoint: ["flask", "run"]
+  
+  consumer:
+    build:
+      context: ./balanceService
+    container_name: consumer
+    platform: linux/amd64
+    volumes:
+      - ./balanceService:/app
+    working_dir: /app
+    entrypoint: ["python", "listen_consumer.py"]
+
+  mysql:
+    image: mysql:5.7
+    container_name: mysql-wallet-core
+    platform: linux/amd64
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: wallet
+      MYSQL_PASSWORD: root
+    ports:
+      - 3306:3306
+    volumes:
+      - ./walletCore/init.sql:/docker-entrypoint-initdb.d/init.sql
+    
+  postgres-balance:
+    image: postgis/postgis:14-3.3-alpine
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_PASSWORD=1234
+      - PGDATA=/var/lib/postgresql/data/pgdata
+      - POSTGRES_USER=postgres
+      - POSTGRES_DB=balance_service
+    volumes:
+      - ./balanceService/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  zookeeper:
+    image: "confluentinc/cp-zookeeper:6.1.0"
+    container_name: zookeeper
+    ports:
+      - 2181:2181
+    environment:
+      TZ: Sao_Paulo/Brazil
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  kafka:
+    image: "confluentinc/cp-enterprise-kafka:6.1.0"
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+    # Exposes 9092 for external connections to the broker
+    # Use kafka:29092 for connections internal on the docker network
+    # See https://rmoff.net/2018/08/02/kafka-listeners-explained/ for details
+      - '9092:9092'
+    environment:
+      TZ: Sao_Paulo/Brazil
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 100
+      CONFLUENT_METRICS_ENABLE: 'false'
+    volumes:
+    - ./walletCore/create-topics.sh:/etc/kafka/create-topics.sh
+    command: ["sh", "-c", "chmod +x /etc/kafka/create-topics.sh && /etc/kafka/create-topics.sh"]
+
+  control-center:
+    image: confluentinc/cp-enterprise-control-center:7.3.0
+    hostname: control-center
+    container_name: control-center
+    depends_on:
+      - kafka
+    ports:
+      - "9021:9021"
+    environment:
+      CONTROL_CENTER_BOOTSTRAP_SERVERS: 'kafka:29092'
+      CONTROL_CENTER_REPLICATION_FACTOR: 1
+      CONTROL_CENTER_INTERNAL_TOPICS_PARTITIONS: 1
+      CONTROL_CENTER_MONITORING_INTERCEPTOR_TOPIC_PARTITIONS: 1
+      CONFLUENT_METRICS_TOPIC_REPLICATION: 1
+      PORT: 9021

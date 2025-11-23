@@ -1,0 +1,29 @@
+POST http://localhost:8080/clients HTTP/1.1
+Content-Type: application/json
+
+{
+    "name": "Margareth2",
+    "email": "m@m.com"
+}
+
+###
+
+POST http://localhost:8080/accounts HTTP/1.1
+Content-Type: application/json
+
+{
+    "client_id": "9028fb5b-7f7c-461c-8fd9-453e87c5ea1e"
+}
+
+# 676a593c-9bd3-4828-8292-4faec1ccc12f
+
+###
+
+POST http://localhost:8080/transactions HTTP/1.1
+Content-Type: application/json
+
+{
+    "account_id_from": "0e93dd79-fb05-4582-8c91-e70cb7c56516",
+    "account_id_to": "9c8bcb14-fdec-48ea-9b37-490aaf3a8b45",
+    "amount": 50
+}
