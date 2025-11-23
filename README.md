@@ -116,8 +116,8 @@ Microsserviço de consulta responsável por:
 ### 1. Clone o repositório
 
 ```bash
-git clone https://github.com/LeomaraAC/fc-wallet-core.git
-cd fc-wallet-core
+git clone https://github.com/LeomaraAC/fc-desafio-eda.git
+cd fc-desafio-eda
 ```
 
 ### 2. Inicie os containers
@@ -226,8 +226,10 @@ Emitido quando o saldo de uma conta é atualizado.
 {
     "Name": "BalanceUpdated",
     "Payload": {
-        "account_id": "account-uuid",
-        "balance": 899.90
+        "account_id_from": "account-uuid-from",
+        "account_id_to": "account-uuid-"
+        "balance_account_from": 899.90
+        "balance_account_to": 100.50
     }
 }
 ```
